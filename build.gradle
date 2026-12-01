@@ -1,0 +1,66 @@
+plugins {
+    id 'java'
+}
+sourceSets {
+    main {
+        java { srcDirs = ['src'] }
+    }
+}
+group = 'miracle'
+version = providers.gradleProperty('releaseVersion').getOrElse('0.1')
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(17)
+    }
+}
+repositories {
+    mavenCentral()
+    maven {
+        url = uri('https://maven.xpdustry.com/mindustry')
+    }
+}
+dependencies {
+    compileOnly 'com.github.Anuken.Mindustry:core:v154'
+}
+def androidSdk = providers.environmentVariable('ANDROID_HOME').orElse(providers.environmentVariable('ANDROID_SDK_ROOT'))
+def androidBuildTools = androidSdk.map { sdk -> file("${sdk}/build-tools/35.0.0/d8") }
+def androidPlatform = androidSdk.map { sdk -> file("${sdk}/platforms/android-35/android.jar") }
+tasks.register('jarAndroid') {
+    dependsOn tasks.jar
+    doLast {
+        def d8 = androidBuildTools.get()
+        def androidJar = androidPlatform.get()
+        if (!d8.exists() || !androidJar.exists()) {
+            throw new GradleException('Android SDK platform-35 and build-tools-35.0.0 are required')
+        }
+        def desktopJar = tasks.jar.archiveFile.get().asFile
+        def outputJar = layout.buildDirectory.file('libs/MiracleAndroid.jar').get().asFile
+        outputJar.parentFile.mkdirs()
+        if (outputJar.exists()) outputJar.delete()
+        def d8Args = ['--min-api', '21', '--lib', androidJar.absolutePath]
+        configurations.compileClasspath.files.each { dependency ->
+            d8Args.addAll(['--classpath', dependency.absolutePath])
+        }
+        d8Args.addAll(['--output', outputJar.absolutePath, desktopJar.absolutePath])
+        project.exec {
+            commandLine([d8.absolutePath] + d8Args)
+        }
+    }
+}
+tasks.register('deploy', Jar) {
+    dependsOn tasks.jar
+    dependsOn tasks.jarAndroid
+    archiveFileName = 'Miracle.jar'
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+    from { zipTree(tasks.jar.archiveFile.get().asFile) }
+    from { zipTree(layout.buildDirectory.file('libs/MiracleAndroid.jar').get().asFile) }
+}
+tasks.jar {
+    archiveFileName = 'MiracleDesktop.jar'
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+    from('mod.hjson')
+    from('bundles') {
+        into 'bundles'
+        include '**/*.properties'
+    }
+}
