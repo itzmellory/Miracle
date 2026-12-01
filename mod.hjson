@@ -1,0 +1,6 @@
+name: miracle
+displayName: Miracle
+author: BPLA
+version: 0.1
+minGameVersion: 154
+main: miracle.Miracle
