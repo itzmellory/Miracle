@@ -39,7 +39,7 @@ public class MiracleSettings {
         dialog.show();
     }
     private static void section(Table table,String title,String subtitle) {
-        table.add(title).color(Color.accent).fontScale(1.25f).left().padTop(12f).row();
+        table.add(title).color(Color.valueOf("ffc66d")).fontScale(1.25f).left().padTop(12f).row();
         table.add(subtitle).color(Color.lightGray).left().padBottom(6f).row();
         table.image().color(Color.valueOf("454b59")).height(2f).growX().padBottom(8f).row();
     }
@@ -53,4 +53,4 @@ public class MiracleSettings {
         row.slider(min,max,step,number(key,def),v->{Core.settings.put(prefix+key,v);value.setText(String.valueOf((int)v));Core.settings.forceSave();}).growX();
         table.add(row).growX().pad(5f).row();
     }
-          }
+}
