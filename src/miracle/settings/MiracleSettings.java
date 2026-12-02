@@ -9,14 +9,13 @@ import mindustry.gen.Icon;
 import mindustry.ui.Styles;
 import mindustry.ui.dialogs.BaseDialog;
 import miracle.ui.UIConstructor;
-public final class MiracleSettings {
-    private static final String prefix="miracle.";
+public final class MiracleSettings{
     private static final String[] sections={"Schematic Table","UI Constructor","Better Unit Movement"};
     private static final boolean[] expanded={true,false,false};
     private MiracleSettings(){}
-    public static boolean bool(String key,boolean def){return Core.settings.getBool(prefix+key,def);}
-    public static int integer(String key,int def){return Core.settings.getInt(prefix+key,def);}
-    public static float number(String key,float def){return Core.settings.getFloat(prefix+key,def);}
+    public static boolean bool(String key,boolean def){return Core.settings.getBool(key,def);}
+    public static int integer(String key,int def){return Core.settings.getInt(key,def);}
+    public static float number(String key,float def){return Core.settings.getFloat(key,def);}
     public static void init(){
         if(Vars.headless)return;
         Vars.ui.settings.addCategory("Miracle",Icon.settings,settings->{
@@ -38,41 +37,41 @@ public final class MiracleSettings {
             if(!expanded[i])continue;
             Table body=new Table();
             body.left().top();
-            switch(i){
-                case 0->{
-                    check(body,"Show Schematic Table","schematic-panel",true);
-                    slider(body,"Icon Size",16f,96f,2f,"schematic-icon-size",48f," px");
-                    slider(body,"Cell Size",30f,100f,2f,"schematic-button-size",60f," px");
-                    slider(body,"Rows",1f,12f,1f,"schematic.rows",4f,"");
-                    slider(body,"Columns",1f,12f,1f,"schematic.columns",5f,"");
-                    body.button("Open Schematic Table",Icon.grid,Styles.flatt,()->Vars.ui.showInfo("Use the schematic table in the in-game HUD." )).growX().height(42f).pad(5f).row();
-                    body.button("Clear Schematic Table Data",Icon.trash,Styles.flatt,MiracleSettings::confirmClear).growX().height(42f).pad(5f).row();
-                }
-                case 1->{
-                    body.button("Open UI Constructor",Icon.settings,Styles.flatt,UIConstructor::open).growX().height(44f).pad(5f).row();
-                }
-                case 2->{
-                    check(body,"Instant 90-Degree Turning","move-snap",false);
-                    check(body,"No Unit Collision","move-nocollision",false);
-                    check(body,"Instant Stop (No Drift)","move-instant-stop",false);
-                }
+            if(i==0){
+                check(body,"Show Schematic Table","euvi-show-schematics-table",true);
+                slider(body,"Selector Opacity",10f,100f,5f,"euvi-schem-opacity",100f,"%");
+                slider(body,"Grid Button Size",30f,100f,2f,"euvi-toggle-size",60f," px");
+                slider(body,"Icon Size",10f,100f,2f,"euvi-icon-size",48f," px");
+                slider(body,"Radial Menu Size",100f,500f,10f,"euvi-radial-size",250f," px");
+                slider(body,"Grid Rows",1f,30f,1f,"euvi-table-rows",4f,"");
+                slider(body,"Grid Columns",1f,30f,1f,"euvi-table-cols",5f,"");
+                check(body,"Show Hover Preview","eui-ShowSchematicsPreview",true);
+                check(body,"Show Icons","euvi-icon-mode",false);
+                check(body,"Hover Selection (PC)","euvi-hover-selection",false);
+                body.button("Clear Table Data",Icon.trash,Styles.flatt,MiracleSettings::confirmClear).growX().height(42f).pad(5f).row();
+            }else if(i==1){
+                body.button("Open UI Constructor",Icon.settings,Styles.flatt,UIConstructor::open).growX().height(44f).pad(5f).row();
+            }else{
+                check(body,"Instant 90-Degree Turning","euvi-move-snap",false);
+                check(body,"No Unit Collision","euvi-move-nocoll",false);
+                check(body,"Instant Stop (No Drift)","euvi-move-instastop",false);
             }
             root.add(body).growX().padLeft(12f).padBottom(8f).row();
         }
     }
     private static void check(Table table,String title,String key,boolean def){
-        table.check(title,bool(key,def),value->{Core.settings.put(prefix+key,value);Core.settings.forceSave();}).left().pad(5f).row();
+        table.check(title,bool(key,def),value->{Core.settings.put(key,value);Core.settings.forceSave();}).left().pad(5f).row();
     }
     private static void slider(Table table,String title,float min,float max,float step,String key,float def,String suffix){
         Table row=new Table();
-        row.add(title).left().width(150f);
+        row.add(title).left().width(170f);
         Label value=row.add(format(number(key,def))+suffix).right().width(65f).get();
         row.slider(min,max,step,number(key,def),v->{
             float rounded=Math.round(v/step)*step;
-            Core.settings.put(prefix+key,rounded);
+            Core.settings.put(key,rounded);
             value.setText(format(rounded)+suffix);
             Core.settings.forceSave();
-            if(key.startsWith("schematic."))Vars.ui.hudGroup.invalidateHierarchy();
+            if(key.equals("euvi-table-rows")||key.equals("euvi-table-cols"))miracle.schematics.SchematicPanel.reload();else if(key.startsWith("euvi-"))miracle.schematics.SchematicPanel.rebuildNow();
         }).growX().padLeft(8f);
         table.add(row).growX().pad(5f).row();
     }
@@ -83,11 +82,12 @@ public final class MiracleSettings {
         dialog.cont.add("Clear all saved schematic slots and categories?").wrap().width(360f).pad(10f).row();
         dialog.cont.button("Clear",Icon.trash,Styles.flatt,()->{
             arc.struct.Seq<String> keys=new arc.struct.Seq<>();
-            for(Object key:Core.settings.keys())if(String.valueOf(key).startsWith("miracle.schematic."))keys.add(String.valueOf(key));
+            for(Object key:Core.settings.keys())if(String.valueOf(key).startsWith("euvi-slot-")||String.valueOf(key).startsWith("category"))keys.add(String.valueOf(key));
             for(String key:keys)Core.settings.remove(key);
             Core.settings.forceSave();
             dialog.hide();
+            miracle.schematics.SchematicPanel.reload();
         }).size(160f,44f);
         dialog.show();
     }
-}
+                       }
