@@ -5,7 +5,7 @@ import arc.graphics.g2d.Draw;
 import arc.graphics.g2d.Fill;
 import arc.graphics.g2d.Lines;
 import arc.math.Angles;
-import arc.scene.Touchable;
+import arc.scene.event.Touchable;
 import arc.scene.ui.Image;
 import arc.scene.ui.Label;
 import arc.scene.ui.layout.Table;
@@ -38,7 +38,10 @@ public class RadialMenu {
                     float a=i*360f/count;
                     float x=cx+Angles.trnsx(a,145f),y=cy+Angles.trnsy(a,145f);
                     final int index=i;
-                    if(i<active.entries.size) t.button(active.entries.get(i).name,()->choose(index)).size(84f,38f).setPosition(x,y,Align.center);
+                    if(i<active.entries.size) {
+                        var button=t.button(active.entries.get(i).name,()->choose(index)).size(84f,38f).get();
+                        button.setPosition(x,y,Align.center);
+                    }
                 }
             });
             t.clicked(()->{if(open)choose(selected);});
