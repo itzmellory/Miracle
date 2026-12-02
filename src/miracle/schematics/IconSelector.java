@@ -15,7 +15,6 @@ import mindustry.type.Item;
 import mindustry.type.Liquid;
 import mindustry.type.UnitType;
 import mindustry.world.Block;
-import mindustry.world.Category;
 import mindustry.ui.Styles;
 import mindustry.ui.dialogs.BaseDialog;
 import arc.struct.Seq;
@@ -40,7 +39,7 @@ public class IconSelector{
             if(block==null||block.name.equals("air")||block.uiIcon==null||!block.uiIcon.found())continue;
             String group=blockGroup(block);
             if(group!=null)addEntry(groups,all,group,"block",block.name,new TextureRegionDrawable(block.uiIcon));
-            boolean environment=block.isEnvironment()||block.isFloor()||block.isOverlay()||block.category==null||block.name.startsWith("ore-");
+            boolean environment=block.isFloor()||block.isOverlay()||block.category==null||block.name.startsWith("ore-");
             if(environment)addEntry(groups,all,"Environment","block",block.name,new TextureRegionDrawable(block.uiIcon));
         }
         for(Item item:Vars.content.items())if(item.uiIcon!=null&&item.uiIcon.found())addEntry(groups,all,"Items","item",item.name,new TextureRegionDrawable(item.uiIcon));
@@ -101,16 +100,20 @@ public class IconSelector{
     private static void addGroup(Seq<String> groups,String group){if(!groups.contains(group))groups.add(group);}
     private static void addEntry(Seq<String> groups,Seq<IconEntry> all,String group,String type,String name,Drawable drawable){addGroup(groups,group);all.add(new IconEntry(group,type,name,drawable));}
     private static String blockGroup(Block block){
-        if(block.category==Category.turret)return "Turrets";
-        if(block.category==Category.production)return "Drills";
-        if(block.category==Category.crafting)return "Crafting";
-        if(block.category==Category.distribution)return "Distribution";
-        if(block.category==Category.liquid)return "Liquids";
-        if(block.category==Category.power)return "Power";
-        if(block.category==Category.defense)return "Defense";
-        if(block.category==Category.units)return "Units";
-        if(block.category==Category.logic)return "Logic";
-        if(block.category==Category.effect)return "Effect";
-        return null;
+        if(block.category==null)return null;
+        String category=block.category.name();
+        switch(category){
+            case "turret":return "Turrets";
+            case "production":return "Drills";
+            case "crafting":return "Crafting";
+            case "distribution":return "Distribution";
+            case "liquid":return "Liquids";
+            case "power":return "Power";
+            case "defense":return "Defense";
+            case "units":return "Units";
+            case "logic":return "Logic";
+            case "effect":return "Effect";
+            default:return null;
+        }
     }
-                                                                                                                                        }
+}
