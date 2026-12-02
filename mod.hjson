@@ -2,5 +2,5 @@ name: miracle
 displayName: Miracle
 author: BPLA
 version: 0.1
-minGameVersion: 154
+minGameVersion: 168
 main: miracle.Miracle
