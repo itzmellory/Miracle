@@ -6,62 +6,123 @@ import arc.scene.event.InputListener;
 import arc.struct.Seq;
 import mindustry.Vars;
 import mindustry.ui.dialogs.BaseDialog;
-public class UIConstructor {
+import java.util.HashMap;
+import java.util.Map;
+public final class UIConstructor{
+    private static final String prefix="miracle.ui.position.";
+    private static final String legacyPrefix="miracle.ui.";
+    private static final Seq<Target> targets=new Seq<>();
     private static boolean editing;
-    private static final Seq<Element> targets=new Seq<>();
-    private UIConstructor() {}
-    public static void open() {
+    private UIConstructor(){}
+    private static final class Target{
+        final Element element;
+        final String key;
+        final float initialX;
+        final float initialY;
+        InputListener listener;
+        Target(Element element,String key){
+            this.element=element;
+            this.key=key;
+            initialX=element.translation.x;
+            initialY=element.translation.y;
+        }
+    }
+    public static void open(){
         BaseDialog dialog=new BaseDialog("UI Constructor");
         dialog.addCloseButton();
-        dialog.cont.add("Drag top-level HUD elements to reposition them.").left().row();
-        dialog.cont.button("Enable drag mode",()->start()).size(220f,44f).row();
-        dialog.cont.button("Save positions",()->stop(true)).size(220f,44f).row();
-        dialog.cont.button("Cancel",()->stop(false)).size(220f,44f).row();
-        dialog.cont.button("Reset positions",()->reset()).size(220f,44f);
+        dialog.cont.add("Drag HUD elements to reposition them. Positions are saved when you release an element.").wrap().width(420f).left().pad(8f).row();
+        if(editing){
+            dialog.cont.button("Finish and save",()->{stop(true);dialog.hide();}).size(220f,44f).row();
+            dialog.cont.button("Cancel changes",()->{stop(false);dialog.hide();}).size(220f,44f).row();
+        }else{
+            dialog.cont.button("Enable drag mode",()->{dialog.hide();start();}).size(220f,44f).row();
+        }
+        dialog.cont.button("Reset positions",()->{reset();dialog.hide();}).size(220f,44f);
         dialog.show();
     }
-    private static void start() {
-        if(editing||Vars.headless||Vars.ui.hudGroup==null) return;
-        editing=true;targets.clear();
+    private static void start(){
+        if(editing||Vars.headless||Vars.ui==null||Vars.ui.hudGroup==null)return;
+        editing=true;
+        targets.clear();
+        Map<String,Integer> occurrences=new HashMap<>();
         int index=0;
-        for(Element element:Vars.ui.hudGroup.getChildren()) {
-            final int id=index++;
-            targets.add(element);
-            element.addListener(new InputListener() {
-                float lastX,lastY;
-                @Override
-                public boolean touchDown(InputEvent event,float x,float y,int pointer,arc.input.KeyCode button) {
-                    if(!editing||pointer!=0) return false;
-                    lastX=x;lastY=y;return true;
-                }
-                @Override
-                public void touchDragged(InputEvent event,float x,float y,int pointer) {
-                    if(!editing||pointer!=0) return;
-                    element.moveBy(x-lastX,y-lastY);
-                }
-            });
-            float sx=Core.settings.getFloat("miracle.ui."+id+".x",Float.NaN);
-            float sy=Core.settings.getFloat("miracle.ui."+id+".y",Float.NaN);
-            if(!Float.isNaN(sx)&&!Float.isNaN(sy)) element.setPosition(sx,sy);
-        }
-    }
-    private static void stop(boolean save) {
-        if(!editing) return;
-        if(save) {
-            for(int i=0;i<targets.size;i++) {
-                Element element=targets.get(i);
-                Core.settings.put("miracle.ui."+i+".x",element.x);
-                Core.settings.put("miracle.ui."+i+".y",element.y);
+        for(Element element:Vars.ui.hudGroup.getChildren()){
+            String type=element.getClass().getName().replaceAll("[^A-Za-z0-9_.-]","_");
+            int occurrence=occurrences.getOrDefault(type,0);
+            occurrences.put(type,occurrence+1);
+            String key=prefix+type+"."+occurrence;
+            float savedX=Core.settings.getFloat(key+".x",Float.NaN);
+            float savedY=Core.settings.getFloat(key+".y",Float.NaN);
+            if(Float.isNaN(savedX)||Float.isNaN(savedY)){
+                savedX=Core.settings.getFloat(legacyPrefix+index+".x",0f);
+                savedY=Core.settings.getFloat(legacyPrefix+index+".y",0f);
             }
-            Core.settings.forceSave();
+            element.translation.set(savedX,savedY);
+            Target target=new Target(element,key);
+            targets.add(target);
+            target.listener=new InputListener(){
+                float lastX;
+                float lastY;
+                boolean dragging;
+                @Override
+                public boolean touchDown(InputEvent event,float x,float y,int pointer,arc.input.KeyCode button){
+                    if(!editing||pointer!=0)return false;
+                    lastX=event.stageX;
+                    lastY=event.stageY;
+                    dragging=true;
+                    return true;
+                }
+                @Override
+                public void touchDragged(InputEvent event,float x,float y,int pointer){
+                    if(!editing||!dragging||pointer!=0)return;
+                    float dx=event.stageX-lastX;
+                    float dy=event.stageY-lastY;
+                    target.element.translation.x+=dx;
+                    target.element.translation.y+=dy;
+                    lastX=event.stageX;
+                    lastY=event.stageY;
+                }
+                @Override
+                public void touchUp(InputEvent event,float x,float y,int pointer,arc.input.KeyCode button){
+                    if(!dragging)return;
+                    dragging=false;
+                    save(target);
+                }
+            };
+            element.addListener(target.listener);
+            index++;
         }
-        editing=false;targets.clear();
     }
-    public static void reset() {
-        for(int i=0;i<500;i++) {
-            Core.settings.remove("miracle.ui."+i+".x");
-            Core.settings.remove("miracle.ui."+i+".y");
+    private static void save(Target target){
+        Core.settings.put(target.key+".x",Float.valueOf(target.element.translation.x));
+        Core.settings.put(target.key+".y",Float.valueOf(target.element.translation.y));
+        Core.settings.forceSave();
+    }
+    private static void stop(boolean save){
+        if(!editing)return;
+        for(Target target:targets){
+            if(save)save(target);
+            else target.element.translation.set(target.initialX,target.initialY);
+            if(target.listener!=null)target.element.removeListener(target.listener);
         }
+        editing=false;
+        targets.clear();
+    }
+    public static void reset(){
+        if(editing){
+            for(Target target:targets){
+                target.element.translation.set(0f,0f);
+                target.element.removeListener(target.listener);
+            }
+            editing=false;
+            targets.clear();
+        }
+        Seq<String> remove=new Seq<>();
+        for(Object raw:Core.settings.keys()){
+            String key=String.valueOf(raw);
+            if(key.startsWith(prefix)||(key.startsWith(legacyPrefix)&&key.matches("miracle\\.ui\\.\\d+\\.[xy]")))remove.add(key);
+        }
+        for(String key:remove)Core.settings.remove(key);
         Core.settings.forceSave();
     }
 }
