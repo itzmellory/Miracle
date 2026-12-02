@@ -90,7 +90,7 @@ public class SchematicPanel {
                 cell.button(Icon.add,Styles.cleari,()->edit(value)).size(iconSize+16f).tooltip("Add schematic");
             } else {
                 Entry entry=value.entries.first();
-                cell.button(new SchematicsDialog.SchematicImage(entry.schematic),Styles.cleari,()->{
+                cell.button(button->button.add(new SchematicsDialog.SchematicImage(entry.schematic)).size(iconSize,iconSize),Styles.cleari,()->{
                     if(value.multi&&value.entries.size>1) RadialMenu.show(value,Core.input.mouseX(),Core.input.mouseY());
                     else if(entry.schematic!=null) Vars.control.input.useSchematic(entry.schematic);
                 }).size(iconSize+16f).tooltip(entry.name);
@@ -135,7 +135,7 @@ public class SchematicPanel {
             String query=search.getText().toLowerCase();
             Vars.schematics.all().each(s->{
                 if(!s.name().toLowerCase().contains(query)) return;
-                list.button(new SchematicsDialog.SchematicImage(s),Styles.cleari,()->{
+                list.button(button->button.add(new SchematicsDialog.SchematicImage(s)).size(48f,48f),Styles.cleari,()->{
                     Entry entry=new Entry();entry.name=s.name();entry.schematic=s;
                     slot.entries.clear();slot.entries.add(entry);
                     Core.settings.put(key+selectedCategory+"."+slot.row+"."+slot.column,s.name());
@@ -158,4 +158,4 @@ public class SchematicPanel {
         d.cont.button("Add category",Icon.add,()->{categories.add("Category "+(categories.size+1));rebuild();d.hide();editCategories();}).growX();
         d.show();
     }
-      }
+}
