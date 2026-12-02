@@ -15,21 +15,10 @@ java {
 }
 repositories {
     mavenCentral()
-    ivy {
-        url = 'https://github.com/'
-        patternLayout {
-            artifact '/[organisation]/[module]/releases/download/[revision]/dependencies.jar'
-        }
-        metadataSources {
-            artifact()
-        }
-        content {
-            includeVersion 'Anuken', 'Mindustry', 'v168'
-        }
-    }
+    maven { url = 'https://jitpack.io' }
 }
 dependencies {
-    compileOnly 'Anuken:Mindustry:v168'
+    compileOnly 'com.github.Anuken.Mindustry:core:v168'
 }
 def androidSdk = providers.environmentVariable('ANDROID_HOME').orElse(providers.environmentVariable('ANDROID_SDK_ROOT'))
 def androidBuildTools = androidSdk.map { sdk -> file("${sdk}/build-tools/35.0.0/d8") }
