@@ -2,56 +2,92 @@ package miracle.settings;
 import arc.Core;
 import arc.graphics.Color;
 import arc.scene.ui.Label;
-import arc.scene.ui.ScrollPane;
+import arc.scene.ui.TextButton;
 import arc.scene.ui.layout.Table;
 import mindustry.Vars;
 import mindustry.gen.Icon;
 import mindustry.ui.Styles;
+import mindustry.ui.dialogs.BaseDialog;
 import miracle.ui.UIConstructor;
-public class MiracleSettings {
+public final class MiracleSettings {
     private static final String prefix="miracle.";
-    private MiracleSettings() {}
+    private static final String[] sections={"Schematic Table","UI Constructor","Better Unit Movement"};
+    private static final boolean[] expanded={true,false,false};
+    private MiracleSettings(){}
     public static boolean bool(String key,boolean def){return Core.settings.getBool(prefix+key,def);}
     public static int integer(String key,int def){return Core.settings.getInt(prefix+key,def);}
     public static float number(String key,float def){return Core.settings.getFloat(prefix+key,def);}
-    public static void init() {
-        if(Vars.headless) return;
-        Vars.ui.settings.addCategory("Miracle",Icon.settings,MiracleSettings::build);
+    public static void init(){
+        if(Vars.headless)return;
+        Vars.ui.settings.addCategory("Miracle",Icon.settings,settings->{
+            Table root=new Table();
+            root.top().left();
+            rebuild(root);
+            settings.add(root).growX().top().left();
+        });
     }
-    private static void build(Table table) {
-        table.top().left();
-        Table content=new Table();
-        content.top().left().margin(12f);
-        section(content,"Schematic panel","Panel appearance and layout");
-        check(content,"Show schematic panel","schematic-panel",true);
-        slider(content,"Icon size",24f,112f,4f,"schematic-icon-size",48f);
-        slider(content,"Grid columns",2f,5f,1f,"schematic-columns",5f);
-        slider(content,"Cell spacing",0f,18f,1f,"schematic-spacing",5f);
-        section(content,"Movement","Player movement behavior");
-        check(content,"Snap rotation to 90 degrees","move-snap",false);
-        check(content,"Instant stop","move-instant-stop",false);
-        section(content,"Interface","HUD elements and overlays");
-        check(content,"Show player cursors","player-cursors",true);
-        check(content,"Show block information","block-overlay",true);
-        content.button("Customize interface",Icon.move,Styles.flatt,46f,UIConstructor::open).growX().pad(5f).row();
-        ScrollPane pane=new ScrollPane(content);
-        pane.setFadeScrollBars(false);
-        pane.setScrollingDisabled(true,false);
-        table.add(pane).grow().pad(6f);
+    private static void rebuild(Table root){
+        root.clearChildren();
+        for(int i=0;i<sections.length;i++){
+            final int index=i;
+            TextButton header=new TextButton((expanded[i]?"▼ ":"▶ ")+sections[i],Styles.flatt);
+            header.left();
+            header.clicked(()->{expanded[index]=!expanded[index];rebuild(root);});
+            root.add(header).growX().height(42f).padTop(4f).row();
+            root.image().color(Color.valueOf("454b59")).height(2f).growX().padBottom(5f).row();
+            if(!expanded[i])continue;
+            Table body=new Table();
+            body.left().top();
+            switch(i){
+                case 0->{
+                    check(body,"Show Schematic Table","schematic-panel",true);
+                    slider(body,"Icon Size",16f,96f,2f,"schematic-icon-size",48f," px");
+                    slider(body,"Cell Size",30f,100f,2f,"schematic-button-size",60f," px");
+                    slider(body,"Rows",1f,12f,1f,"schematic.rows",4f,"");
+                    slider(body,"Columns",1f,12f,1f,"schematic.columns",5f,"");
+                    body.button("Open Schematic Table",Icon.grid,Styles.flatt,()->Vars.ui.showInfo("Use the schematic table in the in-game HUD." )).growX().height(42f).pad(5f).row();
+                    body.button("Clear Schematic Table Data",Icon.trash,Styles.flatt,MiracleSettings::confirmClear).growX().height(42f).pad(5f).row();
+                }
+                case 1->{
+                    body.button("Open UI Constructor",Icon.settings,Styles.flatt,UIConstructor::open).growX().height(44f).pad(5f).row();
+                }
+                case 2->{
+                    check(body,"Instant 90-Degree Turning","move-snap",false);
+                    check(body,"No Unit Collision","move-nocollision",false);
+                    check(body,"Instant Stop (No Drift)","move-instant-stop",false);
+                }
+            }
+            root.add(body).growX().padLeft(12f).padBottom(8f).row();
+        }
     }
-    private static void section(Table table,String title,String subtitle) {
-        table.add(title).color(Color.valueOf("ffc66d")).fontScale(1.25f).left().padTop(14f).row();
-        table.add(subtitle).color(Color.lightGray).left().padBottom(7f).row();
-        table.image().color(Color.valueOf("454b59")).height(2f).growX().padBottom(9f).row();
-    }
-    private static void check(Table table,String title,String key,boolean def) {
+    private static void check(Table table,String title,String key,boolean def){
         table.check(title,bool(key,def),value->{Core.settings.put(prefix+key,value);Core.settings.forceSave();}).left().pad(5f).row();
     }
-    private static void slider(Table table,String title,float min,float max,float step,String key,float def) {
+    private static void slider(Table table,String title,float min,float max,float step,String key,float def,String suffix){
         Table row=new Table();
-        row.add(title).left().width(170f);
-        Label value=row.add(String.valueOf((int)number(key,def))).right().width(50f).get();
-        row.slider(min,max,step,number(key,def),v->{Core.settings.put(prefix+key,v);value.setText(String.valueOf((int)v));Core.settings.forceSave();}).growX();
+        row.add(title).left().width(150f);
+        Label value=row.add(format(number(key,def))+suffix).right().width(65f).get();
+        row.slider(min,max,step,number(key,def),v->{
+            float rounded=Math.round(v/step)*step;
+            Core.settings.put(prefix+key,rounded);
+            value.setText(format(rounded)+suffix);
+            Core.settings.forceSave();
+            if(key.startsWith("schematic."))Vars.ui.hudGroup.invalidateHierarchy();
+        }).growX().padLeft(8f);
         table.add(row).growX().pad(5f).row();
+    }
+    private static String format(float value){return value==(int)value?Integer.toString((int)value):Float.toString(value);}
+    private static void confirmClear(){
+        BaseDialog dialog=new BaseDialog("Clear Schematic Table");
+        dialog.addCloseButton();
+        dialog.cont.add("Clear all saved schematic slots and categories?").wrap().width(360f).pad(10f).row();
+        dialog.cont.button("Clear",Icon.trash,Styles.flatt,()->{
+            arc.struct.Seq<String> keys=new arc.struct.Seq<>();
+            for(Object key:Core.settings.keys())if(String.valueOf(key).startsWith("miracle.schematic."))keys.add(String.valueOf(key));
+            for(String key:keys)Core.settings.remove(key);
+            Core.settings.forceSave();
+            dialog.hide();
+        }).size(160f,44f);
+        dialog.show();
     }
 }
