@@ -35,10 +35,10 @@ public final class SchematicTools {
             if(build==null||block==null||counted.contains(build.pos())||(!block.isVisible()&&!(block instanceof CoreBlock))) continue;
             Object config=build instanceof ConstructBlock.ConstructBuild?((ConstructBlock.ConstructBuild)build).lastConfig:build.config();
             try {
-                tiles.add(new Schematic.Stile(block,build.tileX()-minX,build.tileY()-minY,config,build.rotation));
+                tiles.add(new Schematic.Stile(block,build.tileX()-minX,build.tileY()-minY,config,(byte)build.rotation));
                 counted.add(build.pos());
             } catch(Throwable ignored) {}
         }
         return new Schematic(tiles,new StringMap(),width,height);
     }
-                  }
+}
