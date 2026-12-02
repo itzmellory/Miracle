@@ -72,7 +72,7 @@ public class BetterMovement{
                     int lastLayer=ref.getClass().getField("lastLayer").getInt(ref);
                     if(layers!=null&&layers.getClass().isArray()&&lastLayer>=0&&lastLayer<java.lang.reflect.Array.getLength(layers)){
                         Object layer=java.lang.reflect.Array.get(layers,lastLayer);
-                        if(layer instanceof arc.struct.Seq<?> seq)seq.remove(body);
+                        if(layer instanceof arc.struct.Seq<?> seq)((arc.struct.Seq)seq).remove(body);
                         else if(layer!=null)layer.getClass().getMethod("remove",Object.class).invoke(layer,body);
                     }
                     refs.remove(i);
