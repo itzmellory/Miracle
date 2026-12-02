@@ -52,10 +52,10 @@ public class IconSelector {
         dialog.show();
     }
     private static void add(Table table,TextureRegionDrawable drawable,String name,String type,BiConsumer<String,String> selected,BaseDialog dialog) {
-        table.button(()->{
+        table.button(button->{
             Image image=new Image(drawable);
             image.setScaling(Scaling.fit);
-            return image;
+            button.add(image).size(40f);
         },Styles.cleari,()->{dialog.hide();selected.accept(type,name);}).size(52f).pad(2f).tooltip(name);
     }
-}
+                    }
