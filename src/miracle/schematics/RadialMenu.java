@@ -8,6 +8,7 @@ import arc.math.Angles;
 import arc.scene.event.Touchable;
 import arc.scene.ui.Image;
 import arc.scene.ui.Label;
+import arc.scene.ui.TextButton;
 import arc.scene.ui.layout.Table;
 import arc.util.Align;
 import mindustry.Vars;
@@ -30,18 +31,15 @@ public class RadialMenu {
             t.touchable=Touchable.enabled;
             t.update(()->{
                 if(!open||active==null) return;
-                int count=Math.max(2,Math.min(48,active.entries.size));
+                int count=Math.max(2,Math.min(48,active.sections));
                 float angle=Angles.angle(cx,cy,Core.input.mouseX(),Core.input.mouseY());
                 selected=((int)Math.floor((angle+180f/count)/(360f/count))+count)%count;
                 t.clearChildren();
                 for(int i=0;i<count;i++) {
                     float a=i*360f/count;
-                    float x=cx+Angles.trnsx(a,145f),y=cy+Angles.trnsy(a,145f);
+                    float radius=MiracleSettings.number("radial-size",250f)*0.58f;float x=cx+Angles.trnsx(a,radius),y=cy+Angles.trnsy(a,radius);
                     final int index=i;
-                    if(i<active.entries.size) {
-                        var button=t.button(active.entries.get(i).name,()->choose(index)).size(84f,38f).get();
-                        button.setPosition(x,y,Align.center);
-                    }
+                    if(i<active.entries.size){TextButton button=t.button(active.entries.get(i).name,()->choose(index)).size(84f,38f).get();button.setPosition(x,y,Align.center);}
                 }
             });
             t.clicked(()->{if(open)choose(selected);});
