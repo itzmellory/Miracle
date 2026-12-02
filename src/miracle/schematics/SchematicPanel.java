@@ -156,7 +156,7 @@ public class SchematicPanel{
         final boolean[] wasPressed={false};
         final float[] pressTime={0f};
         Button button=grid.button(b->{b.add(inner).size(buttonSize);},Styles.squarei,()->{
-            if(longPressed[0]){longPressed[0]=false;return;}
+            if(slot.schematic==null&&!slot.multi&&custom==null){editSlot(slot);return;}
             if(!slot.schematic&&!slot.multi&&custom==null){editSlot(slot);return;}
             if(slot.multi)RadialMenu.show(slot,Core.input.mouseX(),Core.input.mouseY());
             else if(slot.schematic!=null)Vars.control.input.useSchematic(slot.schematic);
