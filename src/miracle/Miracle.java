@@ -4,12 +4,14 @@ import miracle.settings.MiracleSettings;
 import miracle.schematics.SchematicPanel;
 import miracle.schematics.RadialMenu;
 import miracle.features.BetterMovement;
-public class Miracle extends Mod {
+import miracle.ui.UIConstructor;
+public class Miracle extends Mod{
     @Override
-    public void init() {
+    public void init(){
         MiracleSettings.init();
         SchematicPanel.init();
         RadialMenu.init();
         BetterMovement.init();
+        UIConstructor.init();
     }
 }
