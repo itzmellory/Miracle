@@ -27,7 +27,31 @@ public final class UIConstructor{
             initialY=element.translation.y;
         }
     }
+    public static void init(){
+        if(Vars.headless)return;
+        Core.app.post(UIConstructor::applySavedPositions);
+    }
+    public static void applySavedPositions(){
+        if(Vars.headless||Vars.ui==null||Vars.ui.hudGroup==null)return;
+        Map<String,Integer> occurrences=new HashMap<>();
+        int index=0;
+        for(Element element:Vars.ui.hudGroup.getChildren()){
+            String type=element.getClass().getName().replaceAll("[^A-Za-z0-9_.-]","_");
+            int occurrence=occurrences.getOrDefault(type,0);
+            occurrences.put(type,occurrence+1);
+            String key=prefix+type+"."+occurrence;
+            float savedX=Core.settings.getFloat(key+".x",Float.NaN);
+            float savedY=Core.settings.getFloat(key+".y",Float.NaN);
+            if(Float.isNaN(savedX)||Float.isNaN(savedY)){
+                savedX=Core.settings.getFloat(legacyPrefix+index+".x",Float.NaN);
+                savedY=Core.settings.getFloat(legacyPrefix+index+".y",Float.NaN);
+            }
+            if(!Float.isNaN(savedX)&&!Float.isNaN(savedY))element.translation.set(savedX,savedY);
+            index++;
+        }
+    }
     public static void open(){
+        applySavedPositions();
         BaseDialog dialog=new BaseDialog("UI Constructor");
         dialog.addCloseButton();
         dialog.cont.add("Drag HUD elements to reposition them. Positions are saved when you release an element.").wrap().width(420f).left().pad(8f).row();
@@ -42,22 +66,15 @@ public final class UIConstructor{
     }
     private static void start(){
         if(editing||Vars.headless||Vars.ui==null||Vars.ui.hudGroup==null)return;
+        applySavedPositions();
         editing=true;
         targets.clear();
         Map<String,Integer> occurrences=new HashMap<>();
-        int index=0;
         for(Element element:Vars.ui.hudGroup.getChildren()){
             String type=element.getClass().getName().replaceAll("[^A-Za-z0-9_.-]","_");
             int occurrence=occurrences.getOrDefault(type,0);
             occurrences.put(type,occurrence+1);
             String key=prefix+type+"."+occurrence;
-            float savedX=Core.settings.getFloat(key+".x",Float.NaN);
-            float savedY=Core.settings.getFloat(key+".y",Float.NaN);
-            if(Float.isNaN(savedX)||Float.isNaN(savedY)){
-                savedX=Core.settings.getFloat(legacyPrefix+index+".x",0f);
-                savedY=Core.settings.getFloat(legacyPrefix+index+".y",0f);
-            }
-            element.translation.set(savedX,savedY);
             Target target=new Target(element,key);
             targets.add(target);
             target.listener=new InputListener(){
@@ -90,7 +107,6 @@ public final class UIConstructor{
                 }
             };
             element.addListener(target.listener);
-            index++;
         }
     }
     private static void save(Target target){
@@ -112,10 +128,12 @@ public final class UIConstructor{
         if(editing){
             for(Target target:targets){
                 target.element.translation.set(0f,0f);
-                target.element.removeListener(target.listener);
+                if(target.listener!=null)target.element.removeListener(target.listener);
             }
             editing=false;
             targets.clear();
+        }else if(!Vars.headless&&Vars.ui!=null&&Vars.ui.hudGroup!=null){
+            for(Element element:Vars.ui.hudGroup.getChildren())element.translation.set(0f,0f);
         }
         Seq<String> remove=new Seq<>();
         for(Object raw:Core.settings.keys()){
