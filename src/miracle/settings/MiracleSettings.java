@@ -18,8 +18,8 @@ public final class MiracleSettings {
     public static boolean bool(String key,boolean def){return Core.settings.getBool(prefix+key,def);}
     public static int integer(String key,int def){return Core.settings.getInt(prefix+key,def);}
     public static float number(String key,float def){
-        Object value=Core.settings.get(prefix+key);
-        return value instanceof Number number?number.floatValue():def;
+        Object value=Core.settings.get(prefix+key,Float.valueOf(def));
+        return value instanceof Number?((Number)value).floatValue():def;
     }
     public static void init(){
         if(Vars.headless)return;
