@@ -17,7 +17,10 @@ public final class MiracleSettings {
     private MiracleSettings(){}
     public static boolean bool(String key,boolean def){return Core.settings.getBool(prefix+key,def);}
     public static int integer(String key,int def){return Core.settings.getInt(prefix+key,def);}
-    public static float number(String key,float def){return Core.settings.getFloat(prefix+key,def);}
+    public static float number(String key,float def){
+        Object value=Core.settings.get(prefix+key);
+        return value instanceof Number number?number.floatValue():def;
+    }
     public static void init(){
         if(Vars.headless)return;
         for(int i=0;i<expanded.length;i++)expanded[i]=Core.settings.getBool(expandedKey(i),i==0);
@@ -92,4 +95,4 @@ public final class MiracleSettings {
         }).size(160f,44f);
         dialog.show();
     }
-               }
+}
