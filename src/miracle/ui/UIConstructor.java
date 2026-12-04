@@ -1,8 +1,7 @@
 package miracle.ui;
 import arc.Core;
-import arc.graphics.g2d.Batch;
 import arc.scene.Element;
-import arc.scene.Group;
+import arc.scene.ui.layout.Table;
 import arc.scene.event.InputEvent;
 import arc.scene.event.InputListener;
 import arc.struct.Seq;
@@ -36,20 +35,20 @@ public final class UIConstructor{
         Preview(Element source,String key,float scale){
             this.source=source;
             this.key=key;
-            sourceX=source.getX();
-            sourceY=source.getY();
+            sourceX=source.x;
+            sourceY=source.y;
             sourceWidth=source.getWidth();
             sourceHeight=source.getHeight();
-            sourceScaleX=source.getScaleX();
-            sourceScaleY=source.getScaleY();
+            sourceScaleX=source.scaleX;
+            sourceScaleY=source.scaleY;
             initialTranslationX=source.translation.x;
             initialTranslationY=source.translation.y;
             previewTranslationX=initialTranslationX*scale;
             previewTranslationY=initialTranslationY*scale;
-            wasVisible=source.isVisible();
+            wasVisible=source.visible;
             setPosition(sourceX*scale,sourceY*scale);
             setSize(Math.max(18f,sourceWidth*scale),Math.max(18f,sourceHeight*scale));
-            source.setVisible(false);
+            source.visible=false;
             addListener(new InputListener(){
                 float lastX;
                 float lastY;
@@ -80,24 +79,24 @@ public final class UIConstructor{
             });
         }
         @Override
-        public void draw(Batch batch,float parentAlpha){
+        public void draw(){
             if(!editing||!wasVisible)return;
-            float oldX=source.getX();
-            float oldY=source.getY();
-            float oldScaleX=source.getScaleX();
-            float oldScaleY=source.getScaleY();
+            float oldX=source.x;
+            float oldY=source.y;
+            float oldScaleX=source.scaleX;
+            float oldScaleY=source.scaleY;
             float oldTranslationX=source.translation.x;
             float oldTranslationY=source.translation.y;
-            source.setPosition(getX(),getY());
+            source.setPosition(x,y);
             source.setScale(oldScaleX*scale,oldScaleY*scale);
             source.translation.set(previewTranslationX,previewTranslationY);
-            source.draw(batch,parentAlpha);
+            source.draw();
             source.setPosition(oldX,oldY);
             source.setScale(oldScaleX,oldScaleY);
             source.translation.set(oldTranslationX,oldTranslationY);
         }
         void restore(){
-            source.setVisible(wasVisible);
+            source.visible=wasVisible;
         }
     }
     private UIConstructor(){}
@@ -130,7 +129,7 @@ public final class UIConstructor{
         scale=Math.min(760f/Math.max(1f,Core.graphics.getWidth()),420f/Math.max(1f,Core.graphics.getHeight()));
         editing=true;
         previews.clear();
-        Group workspace=new Group();
+        Table workspace=new Table();
         workspace.setSize(Core.graphics.getWidth()*scale,Core.graphics.getHeight()*scale);
         Map<String,Integer> occurrences=new HashMap<>();
         for(Element element:Vars.ui.hudGroup.getChildren()){
